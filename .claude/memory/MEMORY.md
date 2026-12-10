@@ -1,0 +1,4 @@
+- [GPU servers](gpu-servers.md) — SSH ports, GPUs, repo paths, sshfs mount, and interpreters
+- [Motion control focus](motion-control-focus.md) — BeyondMimic + SuperMimic, intentionally not AMP
+- [SuperMimic learning env](supermimic-learning-env.md) — 30514 worktree, venv, CUDA 12 workaround, do-not-uv-sync
+- [Git dual remote](git-dual-remote.md) — GitHub origin + internal GitLab, and the git 2.25.1 pushurl quirk
