@@ -1,0 +1,35 @@
+# GPU 训练流水线接入(2026-12-10)
+# 共享模板：unitree/rd/base-environment/pipeline@gpu
+# 启动：GitLab(Build → Pipelines → Run pipeline)选分支(日常用 supermimic)，变量 TRAIN_TASK 必填；
+#       或命令行 scripts/ops/submit_gpu_train.sh <TASK> [GPU] [MAX_IT] [NUM_ENVS] [SEED]
+#       (默认提交 supermimic 分支)。
+# 训练命令封装在 scripts/ops/ci_train.sh，参数和续训说明见该脚本头部注释。
+include:
+  # 共享流水线所在 GitLab 项目，保持不变。
+  - project: unitree/rd/base-environment/pipeline
+    # 共享流水线分支，保持不变。
+    ref: gpu
+    # 共享流水线入口文件，保持不变。
+    file: gpu-training.yml
+    inputs:
+      # 默认申请 1 张卡；支持 "1"/"2"/"4"/"8"，不能超过项目配额。
+      gpu: "1"
+      # 默认型号 RTX 4090；需是项目已开通的型号。
+      gpu-type: rtx4090
+      # MJLab 训练镜像：Python 3.11 + PyTorch cu126 + mjlab/mujoco-warp/rsl-rl，
+      # venv 已在 PATH，含 rsync/libnss-wrapper，适配现有 550 驱动节点。
+      image: dockerhub.unitree.com/ota-ci/unitree-mjlab:train-cuda12.6-py311
+      # 必填，训练产物目录（checkpoint、params 写在这里）：
+      # 容器内相对路径 logs/rsl_rl，退出时必须存在；
+      # 内容自动同步到项目共享盘 /data/training/branch/<分支>/pipeline-<ID>/job-<ID>/data/
+      data-dir: logs/rsl_rl
+      # 训练命令：交给脚本按环境变量拼参数；TASK 必填，其余有默认值。
+      command: |
+        mkdir -p logs/rsl_rl
+        bash scripts/ops/ci_train.sh
+
+# 可在 Run pipeline 页面覆盖：TRAIN_TASK 必填，NUM_ENVS 是每卡并行环境数，
+# 多卡时总环境数 = NUM_ENVS × 卡数。MAX_IT 默认 30000，SEED 默认 42。
+variables:
+  NUM_ENVS: "4096"
+  MAX_IT: "30000"
