@@ -15,7 +15,7 @@
 #   RESUME / LOAD_RUN / CHECKPOINT / RESTORE_FROM
 #                 续训参数，含义见 scripts/ops/ci_train.sh 头部注释
 #   PROJECT_ID    默认 1215(unitree/rd/os/robot_mde_alj)
-#   REF           默认 main
+#   REF           默认 supermimic（本项目日常训练分支）
 #   IMAGE         默认 dockerhub.unitree.com/ota-ci/unitree-mjlab:train-cuda12.6-py311
 #   CI_TOOL       默认 ~/.local/share/gpu-training-pipeline/tools/submit.py
 #   RECORD        默认 /tmp/gpu-run-<时间戳>.json
@@ -31,7 +31,7 @@ NUM_ENVS=${4:-4096}
 SEED=${5:-42}
 
 PROJECT_ID=${PROJECT_ID:-1215}
-REF=${REF:-main}
+REF=${REF:-supermimic}
 IMAGE=${IMAGE:-dockerhub.unitree.com/ota-ci/unitree-mjlab:train-cuda12.6-py311}
 CI_TOOL=${CI_TOOL:-$HOME/.local/share/gpu-training-pipeline/tools/submit.py}
 RECORD=${RECORD:-/tmp/gpu-run-$(date +%Y%m%d-%H%M%S).json}
