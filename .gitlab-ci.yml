@@ -1,0 +1,50 @@
+# GPU 训练流水线接入配置。
+# 共享模板与接入说明：
+#   https://git.unitree.com/unitree/rd/base-environment/pipeline/-/blob/gpu/docs/开发接入指南.md
+#
+# 普通分支 push 不会自动训练。在 GitLab Build → Pipelines → Run pipeline 选择分支运行，
+# 或使用 pipeline 仓库的 tools/submit.py 提交；init 成功后自动执行 train。
+
+include:
+  - project: unitree/rd/base-environment/pipeline
+    ref: gpu
+    file: gpu-training.yml
+    inputs:
+      # 申请卡数：1 / 2 / 4 / 8，不能超过项目配额。
+      gpu: "1"
+      # GPU 型号，需为项目已开通的型号。
+      gpu-type: rtx4090
+      # 训练镜像：需包含 python3、PyTorch、rsync、libnss-wrapper，支持非 root，最好预装本仓库依赖。
+      # 使用默认 isaaclab230 镜像时，下面 command 会按需 pip install -e . 兜底；
+      # 若已有预装依赖的专用镜像，替换本行并删掉 command 中的安装段。
+      image: dockerhub.unitree.com/ota-ci/isaaclab230:release
+      # 训练产物目录，退出时必须存在；内容每 10 秒增量同步到项目共享盘（不使用 --delete）。
+      data-dir: logs
+      # 在仓库根目录用 bash -e -o pipefail 执行。密钥通过环境变量引用，不要写进命令。
+      command: |
+        set -euo pipefail
+        mkdir -p logs
+
+        # 镜像未预装本仓库依赖时安装；依赖版本与 requirements/runtime.txt 一致则跳过。
+        # 安装需要能访问 pip 源；若镜像已内置，可删掉这一段。
+        # 版本比较去掉 +cu128 之类的本地后缀；导入成功才算可用。
+        if ! python3 -c "import importlib.metadata as md, sys; v=lambda n: md.version(n).split('+')[0]; ok = v('mjlab')=='1.6.0' and v('mujoco-warp')=='3.11.0' and v('rsl-rl-lib')=='5.4.2' and v('warp-lang')=='1.19.0' and v('torch')=='2.9.1'; import mjlab, mujoco_warp, rsl_rl; sys.exit(0 if ok else 1)" 2>/dev/null; then
+          python3 -m pip install --no-cache-dir -e .
+        fi
+
+        # --gpu-ids all 使用容器可见的全部 GPU：单卡直接运行，多卡经 torchrunx 启动。
+        # NUM_ENVS 是每个 rank 的并行环境数，总环境数为 NUM_ENVS × 卡数。
+        python3 scripts/train.py "$TRAIN_TASK" \
+          --gpu-ids all \
+          --env.scene.num-envs="$NUM_ENVS"
+
+        # 动作模仿训练示例（换成 Tracking 任务并提供动作文件）：
+        # python3 scripts/train.py Unitree-G1-Tracking-No-State-Estimation \
+        #   --motion_file=src/assets/motions/g1/dance1_subject2.npz \
+        #   --gpu-ids all --env.scene.num-envs="$NUM_ENVS"
+
+# 可在 Run pipeline 页面覆盖这两个变量来切换任务与并行环境数。
+# 日志与 checkpoint 位于 logs/rsl_rl/<experiment_name>/<时间戳>/。
+variables:
+  TRAIN_TASK: "Unitree-G1-Flat"
+  NUM_ENVS: "4096"
